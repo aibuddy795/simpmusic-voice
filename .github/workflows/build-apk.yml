@@ -30,10 +30,17 @@ jobs:
           [ -n "$PLATFORM_37" ] && "$SDKMANAGER" "$PLATFORM_37"
           [ -n "$BUILD_TOOLS" ] && "$SDKMANAGER" "$BUILD_TOOLS"
 
-      - name: Build Debug APK
+      - name: Generate aboutLibraries.json
         run: |
           chmod +x gradlew
-          ./gradlew exportLibraryDefinitions :androidApp:assembleDebug \
+          ./gradlew exportLibraryDefinitions \
+            -PisFullBuild=false \
+            --no-daemon \
+            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC"
+
+      - name: Build Debug APK
+        run: |
+          ./gradlew :androidApp:assembleDebug \
             -PisFullBuild=false \
             --no-daemon \
             -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC"

@@ -637,6 +637,10 @@ fun SettingScreen(
     val customModelId by viewModel.customModelId.collectAsStateWithLifecycle()
     val customOpenAIBaseUrl by viewModel.customOpenAIBaseUrl.collectAsStateWithLifecycle()
     val customOpenAIHeaders by viewModel.customOpenAIHeaders.collectAsStateWithLifecycle()
+    val mcpBridgeEnabled by viewModel.mcpBridgeEnabled.collectAsStateWithLifecycle()
+    val mcpBridgeUrl by viewModel.mcpBridgeUrl.collectAsStateWithLifecycle()
+    val mcpBridgeToken by viewModel.mcpBridgeToken.collectAsStateWithLifecycle()
+    val mcpBridgeStatus by viewModel.mcpBridgeStatus.collectAsStateWithLifecycle()
     val localNetworkPermission = rememberLocalNetworkPermission()
     val helpBuildLyricsDatabase by viewModel.helpBuildLyricsDatabase.collectAsStateWithLifecycle()
     val contributor by viewModel.contributor.collectAsStateWithLifecycle()
@@ -2252,6 +2256,66 @@ fun SettingScreen(
                         switch = (useAITranslation to { viewModel.setAITranslation(it) }),
                         isEnable = isHasApiKey,
                     )
+                    if (getPlatform() == Platform.Android) {
+                        val invalidUrlFormat = stringResource(Res.string.invalid_url_format)
+                        SettingItem(
+                            title = "Gemini MCP Bridge",
+                            subtitle = if (mcpBridgeEnabled) mcpBridgeStatus else "Off — connects SimpMusic to your Gemini MCP server",
+                            switch = (mcpBridgeEnabled to { viewModel.setMcpBridgeEnabled(it) }),
+                            isEnable = mcpBridgeUrl.isNotBlank() && mcpBridgeToken.isNotBlank(),
+                        )
+                        SettingItem(
+                            title = "MCP Server URL",
+                            subtitle = mcpBridgeUrl.ifBlank { "Not set (e.g. https://simpmusic-mcp.<you>.workers.dev/mcp)" },
+                            onClick = {
+                                viewModel.setAlertData(
+                                    SettingAlertState(
+                                        title = "MCP Server URL",
+                                        textField =
+                                            SettingAlertState.TextFieldData(
+                                                label = "Server URL",
+                                                value = mcpBridgeUrl,
+                                                verifyCodeBlock = {
+                                                    val t = it.trim()
+                                                    (t.isEmpty() || t.startsWith("https://") || t.startsWith("http://") || t.startsWith("wss://")) to invalidUrlFormat
+                                                },
+                                            ),
+                                        message = "Paste your Cloudflare Worker URL (e.g. https://simpmusic-mcp.<name>.workers.dev/mcp).",
+                                        confirm =
+                                            runBlocking { getString(Res.string.set) } to { state ->
+                                                viewModel.setMcpBridgeUrl(state.textField?.value ?: "")
+                                            },
+                                        dismiss = runBlocking { getString(Res.string.cancel) },
+                                    ),
+                                )
+                            },
+                        )
+                        SettingItem(
+                            title = "MCP Pairing Key",
+                            subtitle = if (mcpBridgeToken.isNotBlank()) "Configured" else "Not set",
+                            onClick = {
+                                viewModel.setAlertData(
+                                    SettingAlertState(
+                                        title = "MCP Pairing Key",
+                                        textField =
+                                            SettingAlertState.TextFieldData(
+                                                label = "Pairing Key",
+                                                value = mcpBridgeToken,
+                                                verifyCodeBlock = {
+                                                    it.trim().isNotEmpty() to "Pairing key cannot be empty"
+                                                },
+                                            ),
+                                        message = "Enter the same PAIRING_SECRET configured on your Cloudflare Worker.",
+                                        confirm =
+                                            runBlocking { getString(Res.string.set) } to { state ->
+                                                viewModel.setMcpBridgeToken(state.textField?.value ?: "")
+                                            },
+                                        dismiss = runBlocking { getString(Res.string.cancel) },
+                                    ),
+                                )
+                            },
+                        )
+                    }
                 }
             }
             item(key = "spotify") {

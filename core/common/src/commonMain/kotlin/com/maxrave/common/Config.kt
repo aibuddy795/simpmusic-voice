@@ -653,6 +653,10 @@ object MEDIA_NOTIFICATION {
 
 const val SETTINGS_FILENAME = "settings"
 
+const val MCP_BRIDGE_ENABLED_KEY = "mcp_bridge_enabled"
+const val MCP_BRIDGE_URL_KEY = "mcp_bridge_url"
+const val MCP_BRIDGE_TOKEN_KEY = "mcp_bridge_token"
+
 const val DOWNLOAD_EXOPLAYER_FOLDER = "download"
 
 const val DB_NAME = "Music Database"

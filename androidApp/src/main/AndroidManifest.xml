@@ -337,6 +337,10 @@
             </intent-filter>
         </service>
         <service
+            android:name="com.maxrave.media3.service.McpBridgeService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <service
             android:name="com.maxrave.media3.service.download.MusicDownloadService"
             android:exported="true"
             android:foregroundServiceType="dataSync">

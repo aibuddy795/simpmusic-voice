@@ -6,6 +6,9 @@ import coil3.SingletonImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import com.eygraber.uri.Uri
 import com.maxrave.common.Config
+import com.maxrave.common.MCP_BRIDGE_ENABLED_KEY
+import com.maxrave.common.MCP_BRIDGE_TOKEN_KEY
+import com.maxrave.common.MCP_BRIDGE_URL_KEY
 import com.maxrave.common.QUALITY
 import com.maxrave.common.SELECTED_LANGUAGE
 import com.maxrave.common.VIDEO_QUALITY
@@ -32,6 +35,8 @@ import com.maxrave.domain.utils.LocalResource
 import com.maxrave.logger.LogLevel
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.expect.isOnUnmeteredNetwork
+import com.maxrave.simpmusic.expect.mcpBridgeStatusFlow
+import com.maxrave.simpmusic.expect.syncMcpBridge
 import com.maxrave.simpmusic.viewModel.base.BaseViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -296,6 +301,17 @@ class SettingsViewModel(
     private var _killServiceOnExit: MutableStateFlow<String?> = MutableStateFlow(null)
     val killServiceOnExit: StateFlow<String?> = _killServiceOnExit
 
+    private val _mcpBridgeEnabled = MutableStateFlow(false)
+    val mcpBridgeEnabled: StateFlow<Boolean> = _mcpBridgeEnabled
+
+    private val _mcpBridgeUrl = MutableStateFlow("")
+    val mcpBridgeUrl: StateFlow<String> = _mcpBridgeUrl
+
+    private val _mcpBridgeToken = MutableStateFlow("")
+    val mcpBridgeToken: StateFlow<String> = _mcpBridgeToken
+
+    val mcpBridgeStatus: StateFlow<String> = mcpBridgeStatusFlow()
+
     init {
         getYoutubeSubtitleLanguage()
         getPreferredAudioLanguage()
@@ -362,6 +378,15 @@ class SettingsViewModel(
         }
         viewModelScope.launch {
             dataStoreManager.getString(LYRICS_BACKGROUND_PULSE_KEY).collect { _lyricsBackgroundPulse.value = it == DataStoreManager.TRUE }
+        }
+        viewModelScope.launch {
+            dataStoreManager.getString(MCP_BRIDGE_ENABLED_KEY).collect { _mcpBridgeEnabled.value = it == DataStoreManager.TRUE }
+        }
+        viewModelScope.launch {
+            dataStoreManager.getString(MCP_BRIDGE_URL_KEY).collect { _mcpBridgeUrl.value = it.orEmpty() }
+        }
+        viewModelScope.launch {
+            dataStoreManager.getString(MCP_BRIDGE_TOKEN_KEY).collect { _mcpBridgeToken.value = it.orEmpty() }
         }
         getExplicitContentEnabled()
         getDiscordLoggedIn()
@@ -953,6 +978,35 @@ class SettingsViewModel(
                 dataStoreManager.setUseAITranslation(false)
             }
             getAIApiKey()
+        }
+    }
+
+    fun setMcpBridgeEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStoreManager.putString(
+                MCP_BRIDGE_ENABLED_KEY,
+                if (enabled) DataStoreManager.TRUE else DataStoreManager.FALSE,
+            )
+            _mcpBridgeEnabled.value = enabled
+            syncMcpBridge(enabled)
+        }
+    }
+
+    fun setMcpBridgeUrl(url: String) {
+        val trimmed = url.trim()
+        viewModelScope.launch {
+            dataStoreManager.putString(MCP_BRIDGE_URL_KEY, trimmed)
+            _mcpBridgeUrl.value = trimmed
+            if (_mcpBridgeEnabled.value) syncMcpBridge(true)
+        }
+    }
+
+    fun setMcpBridgeToken(token: String) {
+        val trimmed = token.trim()
+        viewModelScope.launch {
+            dataStoreManager.putString(MCP_BRIDGE_TOKEN_KEY, trimmed)
+            _mcpBridgeToken.value = trimmed
+            if (_mcpBridgeEnabled.value) syncMcpBridge(true)
         }
     }
 

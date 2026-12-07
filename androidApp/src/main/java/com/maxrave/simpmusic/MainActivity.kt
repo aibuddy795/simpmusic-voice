@@ -29,6 +29,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.eygraber.uri.toKmpUriOrNull
 import com.maxrave.common.FIRST_TIME_MIGRATION
+import com.maxrave.common.MCP_BRIDGE_ENABLED_KEY
+import com.maxrave.common.MCP_BRIDGE_TOKEN_KEY
+import com.maxrave.common.MCP_BRIDGE_URL_KEY
 import com.maxrave.common.SELECTED_LANGUAGE
 import com.maxrave.common.STATUS_DONE
 import com.maxrave.common.SUPPORTED_LANGUAGE
@@ -41,12 +44,14 @@ import com.maxrave.domain.repository.LibrarySyncPhoneRepository
 import com.maxrave.logger.Logger
 import com.maxrave.media3.di.playFromSearch
 import com.maxrave.media3.di.setServiceActivitySession
+import com.maxrave.media3.di.syncMcpBridgeService
 import com.maxrave.simpmusic.di.viewModelModule
 import com.maxrave.simpmusic.service.rss.RssFeedNotifyWork
 import com.maxrave.simpmusic.service.test.notification.NotifyWork
 import com.maxrave.simpmusic.utils.ComposeResUtils
 import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.android.inject
@@ -94,6 +99,14 @@ class MainActivity : AppCompatActivity() {
         // Every return to the screen asks; the pass itself runs at most once a day.
         viewModel.runSmartDownloadsIfDue()
         syncLibraryIfDue()
+        lifecycleScope.launch {
+            val mcpEnabled = dataStoreManager.getString(MCP_BRIDGE_ENABLED_KEY).firstOrNull() == DataStoreManager.TRUE
+            val mcpUrl = dataStoreManager.getString(MCP_BRIDGE_URL_KEY).firstOrNull().orEmpty()
+            val mcpToken = dataStoreManager.getString(MCP_BRIDGE_TOKEN_KEY).firstOrNull().orEmpty()
+            if (mcpEnabled && mcpUrl.isNotBlank() && mcpToken.isNotBlank()) {
+                syncMcpBridgeService(this@MainActivity, true)
+            }
+        }
     }
 
     // ponytail: a fixed 5-minute gap between app-open rounds, since a computer that is off costs a

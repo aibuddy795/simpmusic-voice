@@ -74,6 +74,7 @@ import com.maxrave.media3.cast.CastStreamResolver
 import com.maxrave.media3.exoplayer.CrossfadeExoPlayerAdapter
 import com.maxrave.media3.extension.isFullyCached
 import com.maxrave.media3.repository.CacheRepositoryImpl
+import com.maxrave.media3.service.McpBridgeService
 import com.maxrave.media3.service.SimpleMediaService
 import com.maxrave.media3.service.callback.SimpleMediaSessionCallback
 import com.maxrave.media3.service.download.DownloadUtils
@@ -729,4 +730,24 @@ private fun dispatchSearchToController(
             .setRequestMetadata(requestMetadata)
             .build()
     controller.setMediaItem(mediaItem)
+}
+
+/**
+ * Starts or stops [McpBridgeService] for receiving playback commands from Gemini's MCP server.
+ */
+fun syncMcpBridgeService(
+    context: Context,
+    enabled: Boolean,
+) {
+    val appContext = context.applicationContext
+    val intent = Intent(appContext, McpBridgeService::class.java)
+    if (enabled) {
+        runCatching {
+            ContextCompat.startForegroundService(appContext, intent)
+        }.onFailure { e ->
+            Logger.w("Media3ServiceModule", "Could not start McpBridgeService: ${e.message}")
+        }
+    } else {
+        appContext.stopService(intent)
+    }
 }
