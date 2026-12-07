@@ -1,0 +1,46 @@
+name: Build SimpMusic Debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Accept Android SDK licenses and install Android 37 platform
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          PLATFORM_37=$("$SDKMANAGER" --list | grep -oE 'platforms;android-37[^ ]*' | sort -V | tail -n 1 || true)
+          BUILD_TOOLS=$("$SDKMANAGER" --list | grep -oE 'build-tools;3[67]\.[^ ]*' | sort -V | tail -n 1 || true)
+          echo "Installing: $PLATFORM_37 $BUILD_TOOLS"
+          [ -n "$PLATFORM_37" ] && "$SDKMANAGER" "$PLATFORM_37"
+          [ -n "$BUILD_TOOLS" ] && "$SDKMANAGER" "$BUILD_TOOLS"
+
+      - name: Build Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew exportLibraryDefinitions :androidApp:assembleDebug \
+            -PisFullBuild=false \
+            --no-daemon \
+            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:+UseG1GC"
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimpMusic-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
